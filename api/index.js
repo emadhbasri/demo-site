@@ -61,6 +61,26 @@ app.post('/api/messages', async (req, res) => {
   }
 });
 
+app.get('/api/menu', async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      'SELECT id, category, name, price, description FROM menu_items ORDER BY sort_order, id',
+    );
+    // Categories keep the order of their first item.
+    const categories = new Map();
+    for (const { category, ...item } of rows) {
+      if (!categories.has(category)) categories.set(category, { name: category, items: [] });
+      categories.get(category).items.push(item);
+    }
+    res.json({ categories: [...categories.values()] });
+  } catch (err) {
+    // 42P01: menu_items does not exist yet (seed not run). Same as an empty menu.
+    if (err.code === '42P01') return res.json({ categories: [] });
+    console.error('read menu failed', err);
+    res.status(500).json({ error: 'منو در دسترس نیست. لطفاً کمی بعد دوباره تلاش کنید.' });
+  }
+});
+
 async function initDb() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS messages (
@@ -73,11 +93,16 @@ async function initDb() {
   `);
 }
 
-initDb()
-  .then(() => {
-    app.listen(4000, () => console.log('api listening on 4000'));
-  })
-  .catch((err) => {
-    console.error('database init failed', err);
-    process.exit(1);
-  });
+// Tests require this file and use app/pool without starting the server.
+if (require.main === module) {
+  initDb()
+    .then(() => {
+      app.listen(4000, () => console.log('api listening on 4000'));
+    })
+    .catch((err) => {
+      console.error('database init failed', err);
+      process.exit(1);
+    });
+}
+
+module.exports = { app, pool };

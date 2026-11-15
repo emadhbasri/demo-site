@@ -28,6 +28,26 @@ Prerequisite: Docker with the Compose plugin.
    docker compose exec api wget -qO- localhost:4000/health
    ```
 
+   Menu data: `docker compose exec api wget -qO- localhost:4000/api/menu`
+
+### Seed the menu
+
+`api/seed.js` creates the `menu_items` table if it is missing and inserts the 12 menu items (4 categories). It is safe to run any number of times: existing rows are skipped, so no duplicates are created and manual edits in the database are kept. With the stack running:
+
+```sh
+docker compose exec api node seed.js
+```
+
+If the `api` container was built before `seed.js` existed, rebuild first: `docker compose up --build -d api`.
+
+### Tests
+
+The API tests need no database or Docker (the database calls are mocked). One command:
+
+```sh
+cd api && npm install && npm test
+```
+
 ### Stopping: `down` vs `down -v`
 
 - `docker compose down` stops and removes the containers and network. The `db-data` volume is **kept**, so the database contents are still there on the next `docker compose up`.
